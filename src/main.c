@@ -43,7 +43,7 @@ int main(void) {
   }
 
   printf("System up since: %s\n", format_date(last_reboot));
-  if ((time(NULL) - last_wakeup) / 60 / 60 > DT_SHUTDOWN) {
+  if (difftime(time(NULL), last_wakeup) > DT_SHUTDOWN_SECONDS) {
     last_wakeup = last_reboot;
     last_sleep = last_shutdown;
     save(SLEEP_FILE, last_sleep);
@@ -72,7 +72,7 @@ int main(void) {
 
   printf("Starting loop...\n");
   while (!quit) {
-    sleep(WHILE_SLEEP_TIME);
+    sleep(POLL_SECONDS);
 
     upower_update(&upstate);
     dpms_update(&dpms_state);
