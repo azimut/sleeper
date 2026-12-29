@@ -2,6 +2,7 @@
 #include "./config.h"
 #include "./file.h"
 #include "./sql.h"
+#include "./utils.h"
 
 #include <err.h>
 #include <stdbool.h>
@@ -29,13 +30,14 @@ static bool dpms_sleep(CARD16 prev_pw, CARD16 pw) {
 }
 
 void dpms_check(DPMSState s, time_t now, time_t *last_sleep, time_t *last_wakeup) {
-  double dt;
+  char duration[DURATION_SIZE];
   if (dpms_wake(s.prev_mode, s.mode)) {
     *last_wakeup = now;
     sql_insert_event("dpms wakeup", *last_sleep, *last_wakeup);
-    dt = difftime(*last_wakeup, *last_sleep) / 60 / 60;
-    printf("DPMS: screen wake up after `%.2f` hours of sleep\n", dt);
-    if (dt > DT_DPMS) {
+    const double seconds = difftime(*last_wakeup, *last_sleep);
+    printf("DPMS: screen wake up after `%s` of sleep\n",
+           format_duration(duration, seconds));
+    if (seconds > DT_DPMS_SECONDS) {
       save(SLEEP_FILE, *last_sleep);
       save(AWAKE_FILE, *last_wakeup);
     }
@@ -43,8 +45,9 @@ void dpms_check(DPMSState s, time_t now, time_t *last_sleep, time_t *last_wakeup
   if (dpms_sleep(s.prev_mode, s.mode)) {
     *last_sleep = now;
     sql_insert_event("dpms sleep", *last_wakeup, *last_sleep);
-    dt = difftime(*last_sleep, *last_wakeup) / 60 / 60;
-    printf("DPMS: screen sleeping after `%.2f` hours awake\n", dt);
+    const double seconds = difftime(*last_sleep, *last_wakeup);
+    printf("DPMS: screen sleeping after `%s` awake\n",
+           format_duration(duration, seconds));
   }
 }
 
